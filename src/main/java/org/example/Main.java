@@ -7,13 +7,16 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.Date;
+import org.mindrot.jbcrypt.BCrypt;
+
 
 
 public class Main {
 
     public static void main(String[] args) throws IOException {
-        String secret ="Demo Api Key";
-        Server server = Server.init(443);
+        String secret ="You don't get to see my api key i removed it and replaced it";
+        String hashedSecret = BCrypt.hashpw(secret, BCrypt.gensalt(12));
+        Server server = Server.init(80);
         server.createContext("/",exchange -> {
             System.out.println("Accepted connection from " + exchange.getRequestURI() + " at "+ new Date() + " from IP: " + exchange.getRemoteAddress());
             String response = "Server is up!";
@@ -24,11 +27,12 @@ public class Main {
         server.createContext("/send-sms", (exchange -> {
             System.out.println("Accepted connection from " + exchange.getRequestURI() + " at "+ new Date() + " from IP: " + exchange.getRemoteAddress());
             Headers header = exchange.getRequestHeaders();
+            String key = header.getFirst("X-API-KEY");
             String number = header.getFirst("number");
             String otp = header.getFirst("otp");
-            String key = header.getFirst("key");
-            if(!secret.equals(key)){
-                exchange.sendResponseHeaders(401,0);
+
+            if(!BCrypt.checkpw(key, hashedSecret)){
+                exchange.sendResponseHeaders(403,0);
                 exchange.close();
             }
             else{
@@ -43,7 +47,7 @@ public class Main {
                 exchange.close();
             }
         }));
-        server.setExecutor(null); // creates a default executor
+        server.setExecutor(null);
         server.start();
     }
     public static int send_sms(String number, String otp) {

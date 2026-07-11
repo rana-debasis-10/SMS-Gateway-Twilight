@@ -12,6 +12,7 @@ repositories {
 
 dependencies {
     implementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.21.1")
+    implementation("org.mindrot:jbcrypt:0.4")
 }
 
 application {
